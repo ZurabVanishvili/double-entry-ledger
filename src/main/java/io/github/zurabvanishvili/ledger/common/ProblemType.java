@@ -30,7 +30,8 @@ public enum ProblemType {
     ALREADY_REVERSED("already-reversed", HttpStatus.CONFLICT, "Transfer was already reversed"),
     CONCURRENCY_CONFLICT("concurrency-conflict", HttpStatus.SERVICE_UNAVAILABLE,
             "Transaction aborted by concurrent updates; retry later"),
-    STORAGE_UNAVAILABLE("storage-unavailable", HttpStatus.SERVICE_UNAVAILABLE, "Ledger storage is unavailable");
+    STORAGE_UNAVAILABLE("storage-unavailable", HttpStatus.SERVICE_UNAVAILABLE, "Ledger storage is unavailable"),
+    INTERNAL_ERROR("internal-error", HttpStatus.INTERNAL_SERVER_ERROR, "Internal error");
 
     public static final String BASE_URI =
             "https://github.com/ZurabVanishvili/double-entry-ledger/blob/main/docs/problems.md#";

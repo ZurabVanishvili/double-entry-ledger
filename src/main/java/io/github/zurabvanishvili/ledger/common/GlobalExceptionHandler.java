@@ -59,6 +59,14 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 .body(problem(ProblemType.STORAGE_UNAVAILABLE, "The request was not applied; retry later"));
     }
 
+    /** Anything unexpected: the transaction (if any) has rolled back; nothing internal leaks to the client. */
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<ProblemDetail> handleUnexpected(Exception ex) {
+        log.error("Unhandled exception", ex);
+        return ResponseEntity.internalServerError()
+                .body(problem(ProblemType.INTERNAL_ERROR, "The request failed and was not applied"));
+    }
+
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
