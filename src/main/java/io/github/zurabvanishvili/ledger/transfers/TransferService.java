@@ -5,6 +5,7 @@ import io.github.zurabvanishvili.ledger.accounts.AccountInfo;
 import io.github.zurabvanishvili.ledger.common.ApiException;
 import io.github.zurabvanishvili.ledger.common.ProblemType;
 import io.github.zurabvanishvili.ledger.common.RetryingTransactions;
+import io.github.zurabvanishvili.ledger.idempotency.IdempotentExecutor;
 import io.github.zurabvanishvili.ledger.ledger.JournalEntry;
 import io.github.zurabvanishvili.ledger.ledger.Ledger;
 import io.github.zurabvanishvili.ledger.ledger.PostedTransaction;
@@ -23,25 +24,34 @@ class TransferService {
     private final TransferRepository transfers;
     private final RetryingTransactions transactions;
     private final OperationMetrics metrics;
+    private final IdempotentExecutor idempotency;
 
     TransferService(AccountCatalog accounts, Ledger ledger, TransferRepository transfers,
-            RetryingTransactions transactions, OperationMetrics metrics) {
+            RetryingTransactions transactions, OperationMetrics metrics, IdempotentExecutor idempotency) {
         this.accounts = accounts;
         this.ledger = ledger;
         this.transfers = transfers;
         this.transactions = transactions;
         this.metrics = metrics;
+        this.idempotency = idempotency;
     }
 
     record TransferCommand(UUID fromAccountId, UUID toAccountId, long amount, String currency, String reference) {
     }
 
-    TransferView transfer(TransferCommand command) {
-        return metrics.timed("transfer", () -> transactions.execute("transfer", () -> post(command)));
+    static final String SCOPE = "POST /transfers";
+
+    /**
+     * One database transaction holds the idempotency key, the journal entry and the stored response; a transient
+     * abort (deadlock victim, optimistic conflict) retries all of it.
+     */
+    IdempotentExecutor.Result transfer(String idempotencyKey, TransferCommand command) {
+        IdempotentExecutor.requireValidKey(idempotencyKey);
+        return metrics.timed("transfer", () -> transactions.execute("transfer",
+                () -> idempotency.execute(SCOPE, idempotencyKey, command, 201, () -> post(command))));
     }
 
-    /** Must run inside a transaction; used directly by the idempotent variant. */
-    TransferView post(TransferCommand command) {
+    private TransferView post(TransferCommand command) {
         if (command.fromAccountId().equals(command.toAccountId())) {
             throw new ApiException(ProblemType.SAME_ACCOUNT, "A transfer needs two different accounts");
         }

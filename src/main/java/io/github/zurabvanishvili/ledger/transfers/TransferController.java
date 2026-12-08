@@ -1,5 +1,8 @@
 package io.github.zurabvanishvili.ledger.transfers;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.zurabvanishvili.ledger.idempotency.IdempotentExecutor;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
@@ -8,11 +11,13 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.net.URI;
 import java.util.UUID;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,9 +26,11 @@ import org.springframework.web.bind.annotation.RestController;
 class TransferController {
 
     private final TransferService service;
+    private final ObjectMapper objectMapper;
 
-    TransferController(TransferService service) {
+    TransferController(TransferService service, ObjectMapper objectMapper) {
         this.service = service;
+        this.objectMapper = objectMapper;
     }
 
     record TransferRequest(
@@ -38,10 +45,17 @@ class TransferController {
         }
     }
 
+    /** A replay returns the stored status and body unchanged, marked with {@code Idempotent-Replayed: true}. */
     @PostMapping
-    ResponseEntity<TransferView> create(@Valid @RequestBody TransferRequest request) {
-        TransferView view = service.transfer(request.toCommand());
-        return ResponseEntity.created(URI.create("/transfers/" + view.id())).body(view);
+    ResponseEntity<String> create(@RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
+            @Valid @RequestBody TransferRequest request) throws JsonProcessingException {
+        IdempotentExecutor.Result result = service.transfer(idempotencyKey, request.toCommand());
+        String id = objectMapper.readTree(result.response().body()).path("id").asText();
+        return ResponseEntity.status(result.response().status())
+                .location(URI.create("/transfers/" + id))
+                .header("Idempotent-Replayed", String.valueOf(result.replayed()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(result.response().body());
     }
 
     @GetMapping("/{id}")
