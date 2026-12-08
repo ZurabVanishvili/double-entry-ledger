@@ -1,0 +1,8 @@
+target/
+.idea/
+*.iml
+.vscode/
+.env
+node_modules/
+*.log
+bench/tmp/
