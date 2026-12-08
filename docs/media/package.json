@@ -1,0 +1,14 @@
+{
+  "name": "double-entry-ledger-media",
+  "private": true,
+  "type": "module",
+  "description": "Renders docs/cover.png and docs/hot-account-chart.png from bench/out/headline.json, screenshots the Grafana dashboard",
+  "scripts": {
+    "render": "node render.mjs",
+    "grafana": "node grafana.mjs",
+    "check": "node check-dimensions.mjs ../cover.png ../hot-account-chart.png ../grafana-dashboard.png"
+  },
+  "dependencies": {
+    "playwright": "1.65.2"
+  }
+}
