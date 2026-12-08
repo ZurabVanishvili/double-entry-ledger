@@ -54,6 +54,8 @@ class DatabaseInvariantsIT extends IntegrationTest {
             insertTransaction(c, tx);
             insertPosting(c, tx, customer, "EUR", 100); // order of legs does not matter
             insertPosting(c, tx, system, "EUR", -100);
+            applyToBalance(c, customer, 100);
+            applyToBalance(c, system, -100);
             c.commit();
         }
         assertThat(jdbc.sql("select count(*) from postings where transaction_id = ?").param(tx).query(Long.class).single())
@@ -109,6 +111,8 @@ class DatabaseInvariantsIT extends IntegrationTest {
             insertTransaction(c, tx);
             insertPosting(c, tx, system, "EUR", -100);
             insertPosting(c, tx, customer, "EUR", 100);
+            applyToBalance(c, customer, 100);
+            applyToBalance(c, system, -100);
             c.commit();
         }
 
@@ -158,6 +162,15 @@ class DatabaseInvariantsIT extends IntegrationTest {
                     .isInstanceOf(SQLException.class)
                     .hasMessageContaining("append-only")
                     .satisfies(e -> assertThat(((SQLException) e).getSQLState()).isEqualTo("42501"));
+        }
+    }
+
+    private static void applyToBalance(Connection c, UUID account, long amount) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "update account_balances set balance = balance + ? where account_id = ? and shard = 0")) {
+            ps.setLong(1, amount);
+            ps.setObject(2, account);
+            ps.executeUpdate();
         }
     }
 
