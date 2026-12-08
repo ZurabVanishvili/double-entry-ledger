@@ -69,6 +69,7 @@ if (shardsList.length) {
   out(`${fmt(first.users)} concurrent users; every transfer moves money from one of ${fmt(first.accounts)} payer accounts into the same merchant account. With 1 shard every transfer locks the same balance row; with N shards a credit locks one random shard row. ${runsOf(`hot-shards-${shardsList[0]}`).length} runs per setting.`, '');
   out('| Balance shards | Transfers/s | p50 | p99 | Throughput vs 1 shard | Failed |', '|---:|---:|---:|---:|---:|---:|');
   headline.hot = {};
+  headline.hotSetup = { users: first.users, accounts: first.accounts };
   const base = median(runsOf('hot-shards-1').map((r) => r.tps));
   for (const s of shardsList) {
     const runs = runsOf(`hot-shards-${s}`);
@@ -90,6 +91,7 @@ if (strategies.length) {
   out(`${fmt(first.users)} concurrent users, random transfers in both directions among only ${first.accounts} accounts (so most transfers contend). The app is restarted with \`LEDGER_CONCURRENCY_CONTROL\` set to each strategy; retries: whole transaction, up to 5 attempts. PostgreSQL's deadlock_timeout is the default 1 s. ${runsOf(`locking-${strategies[0]}`).length} runs per strategy.`, '');
   out('| Strategy | Transfers/s | p50 | p99 | Deadlocks (40P01) | Retries | Gave up (503) | Other failures |', '|---|---:|---:|---:|---:|---:|---:|---:|');
   headline.locking = {};
+  headline.lockingSetup = { users: first.users, accounts: first.accounts };
   const names = { PESSIMISTIC_ORDERED: 'Pessimistic, ordered (default)', PESSIMISTIC_UNORDERED: 'Pessimistic, request order', OPTIMISTIC: 'Optimistic (version + retry)' };
   for (const s of strategies) {
     const runs = runsOf(`locking-${s}`);
@@ -150,6 +152,29 @@ if (crashes.length) {
 writeFileSync(join(here, 'results.md'), lines.join('\n'));
 writeFileSync(join(here, 'out', 'headline.json'), JSON.stringify(headline, null, 2) + '\n');
 
+// ---------------------------------------------------------------- ADR "measured" blocks: copies of results.md sections
+const sections = lines.join('\n').split(/^## /m);
+const sectionStarting = (prefix) => sections.find((s) => s.startsWith(prefix));
+for (const [adr, prefix] of [
+  ['0004-ordered-pessimistic-locking.md', '3. '],
+  ['0005-hot-account-balance-sharding.md', '2. '],
+  ['0006-history-partitions-snapshots-keyset.md', '4. '],
+]) {
+  const section = sectionStarting(prefix);
+  const adrPath = join(root, 'docs', 'adr', adr);
+  if (!section || !existsSync(adrPath)) continue;
+  const [title, ...body] = section.trimEnd().split('\n');
+  const block = [
+    '<!-- measured:start -->',
+    `Copied by \`node bench/report.mjs\` from [bench/results.md](../../bench/results.md) ("${title.trim()}"); machine and method are listed there.`,
+    '',
+    ...body.filter((l, i) => i > 0 || l.trim() !== ''),
+    '<!-- measured:end -->',
+  ].join('\n');
+  const text = readFileSync(adrPath, 'utf8');
+  writeFileSync(adrPath, text.replace(/<!-- measured:start -->[\s\S]*<!-- measured:end -->/, block));
+}
+
 // ---------------------------------------------------------------- README table
 const readmePath = join(root, 'README.md');
 if (existsSync(readmePath) && headline.uniform && headline.hot && headline.locking && headline.asof && headline.crash) {
@@ -159,13 +184,13 @@ if (existsSync(readmePath) && headline.uniform && headline.hot && headline.locki
   const table = [
     '| Scenario | Result (median of runs, min–max in bench/results.md) | Source |',
     '|---|---|---|',
-    row('Uniform transfers, 64 concurrent users', `${fmt(h.uniform.tps.median, 1)} transfers/s, p99 ${fmt(h.uniform.p99.median)} ms`, 'Gatling, 3 runs'),
-    row('Hot account, 1 balance row', `${fmt(h.hot[1].tps.median, 1)} transfers/s, p99 ${fmt(h.hot[1].p99.median)} ms`, 'Gatling, 3 runs'),
-    ...[8, 16, 32].filter((s) => h.hot[s]).map((s) => row(`Hot account, ${s} shards`, `${fmt(h.hot[s].tps.median, 1)} transfers/s (${fmt(h.hot[s].speedup, 1)}x), p99 ${fmt(h.hot[s].p99.median)} ms`, 'Gatling, 3 runs')),
-    row('Contention, ordered row locks', `${fmt(lo.PESSIMISTIC_ORDERED.tps.median, 1)} transfers/s, ${fmt(lo.PESSIMISTIC_ORDERED.deadlocks.median)} deadlocks, p99 ${fmt(lo.PESSIMISTIC_ORDERED.p99.median)} ms`, 'Gatling, 3 runs'),
-    row('Contention, request-order row locks', `${fmt(lo.PESSIMISTIC_UNORDERED.tps.median, 1)} transfers/s, ${fmt(lo.PESSIMISTIC_UNORDERED.deadlocks.median)} deadlocks, p99 ${fmt(lo.PESSIMISTIC_UNORDERED.p99.median)} ms`, 'Gatling, 3 runs'),
-    row('Contention, optimistic + retry', `${fmt(lo.OPTIMISTIC.tps.median, 1)} transfers/s, ${fmt(lo.OPTIMISTIC.retries.median)} retries, ${fmt(lo.OPTIMISTIC.gaveUp503.median)} gave up, p99 ${fmt(lo.OPTIMISTIC.p99.median)} ms`, 'Gatling, 3 runs'),
-    row(`Balance as-of, heavy account (${fmt(h.asof.dataset.heavyAccountPostings)} postings)`, `p50 ${fmt(h.asof['heavy-without'].p50.median, 2)} ms without snapshots, ${fmt(h.asof['heavy-with'].p50.median, 2)} ms with`, `${fmt(h.asof.dataset.postings)}-posting journal, 3 runs`),
+    row(`Uniform transfers, ${h.uniform.users} concurrent users`, `${fmt(h.uniform.tps.median, 1)} transfers/s, p99 ${fmt(h.uniform.p99.median)} ms`, `Gatling, ${h.uniform.tps.n} runs`),
+    row('Hot account, 1 balance row', `${fmt(h.hot[1].tps.median, 1)} transfers/s, p99 ${fmt(h.hot[1].p99.median)} ms`, `Gatling, ${h.uniform.tps.n} runs`),
+    ...[8, 16, 32].filter((s) => h.hot[s]).map((s) => row(`Hot account, ${s} shards`, `${fmt(h.hot[s].tps.median, 1)} transfers/s (${fmt(h.hot[s].speedup, 1)}x), p99 ${fmt(h.hot[s].p99.median)} ms`, `Gatling, ${h.uniform.tps.n} runs`)),
+    row('Contention, ordered row locks', `${fmt(lo.PESSIMISTIC_ORDERED.tps.median, 1)} transfers/s, ${fmt(lo.PESSIMISTIC_ORDERED.deadlocks.median)} deadlocks, p99 ${fmt(lo.PESSIMISTIC_ORDERED.p99.median)} ms`, `Gatling, ${h.uniform.tps.n} runs`),
+    row('Contention, request-order row locks', `${fmt(lo.PESSIMISTIC_UNORDERED.tps.median, 1)} transfers/s, ${fmt(lo.PESSIMISTIC_UNORDERED.deadlocks.median)} deadlocks, p99 ${fmt(lo.PESSIMISTIC_UNORDERED.p99.median)} ms`, `Gatling, ${h.uniform.tps.n} runs`),
+    row('Contention, optimistic + retry', `${fmt(lo.OPTIMISTIC.tps.median, 1)} transfers/s, ${fmt(lo.OPTIMISTIC.retries.median)} retries, ${fmt(lo.OPTIMISTIC.gaveUp503.median)} gave up, p99 ${fmt(lo.OPTIMISTIC.p99.median)} ms`, `Gatling, ${h.uniform.tps.n} runs`),
+    row(`Balance as-of, heavy account (${fmt(h.asof.dataset.heavyAccountPostings)} postings)`, `p50 ${fmt(h.asof['heavy-without'].p50.median, 2)} ms without snapshots, ${fmt(h.asof['heavy-with'].p50.median, 2)} ms with`, `${fmt(h.asof.dataset.postings)}-posting journal, ${h.asof['heavy-with'].p50.n} runs`),
     row('Reconciliation of the whole seeded journal', `${h.asof.dataset.reconciliationStatus}, ${fmt(h.asof.dataset.reconciliationAccountsChecked)} accounts in ${fmt(h.asof.dataset.reconciliationSeconds)} s`, '1 run'),
     ...Object.values(h.crash).map((c) => row(`SIGKILL ${c.target} mid-load`, `${fmt(c.resolve.acknowledgedButMissing)} acknowledged transfers lost, ${fmt(c.transfersCommittedDuringTest)} committed = ${fmt(c.resolve.keysEndingInATransfer)} keys, reconciliation ${c.checks.reconciliationStatus}`, 'bench/crash-test.sh, 1 run')),
   ].join('\n');
