@@ -8,6 +8,9 @@ spring:
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:20}
       connection-timeout: 5000
+      data-source-properties:
+        # Bounds how long any transaction can stay open; the snapshot grace period (ledger.snapshots.grace) relies on it.
+        options: "-c statement_timeout=60s -c idle_in_transaction_session_timeout=60s"
   flyway:
     locations: classpath:db/migration
   mvc:
@@ -21,12 +24,19 @@ spring:
 server:
   shutdown: graceful
 
+logging:
+  pattern:
+    # plain-text logs carry the correlation id too; docker compose switches to ECS JSON (LOGGING_STRUCTURED_FORMAT_CONSOLE)
+    level: "%5p [%X{correlationId:-}]"
+
 management:
   endpoints:
     web:
       exposure:
         include: health,info,metrics,prometheus
   metrics:
+    tags:
+      application: ${spring.application.name}
     distribution:
       percentiles-histogram:
         http.server.requests: true
@@ -34,3 +44,22 @@ management:
 springdoc:
   api-docs:
     path: /v3/api-docs
+
+ledger:
+  # PESSIMISTIC_ORDERED (production) | PESSIMISTIC_UNORDERED | OPTIMISTIC (experiments only, see ADR 0004)
+  concurrency-control: ${LEDGER_CONCURRENCY_CONTROL:PESSIMISTIC_ORDERED}
+  retry:
+    max-attempts: 5
+  scheduling:
+    enabled: true
+  holds:
+    expiry-interval: PT10S
+  snapshots:
+    interval: PT15M
+    grace: PT5M
+  partitions:
+    months-ahead: 3
+  reconciliation:
+    interval: PT10M
+  idempotency:
+    retention: PT24H
