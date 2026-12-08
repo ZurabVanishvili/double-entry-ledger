@@ -257,12 +257,17 @@ public class TransferSimulation extends Simulation {
         return m.group(1);
     }
 
+    /** Setup requests: a 503 (retryable by contract) is retried with the same Idempotency-Key, like a real client. */
     private static String post(String path, String json, int expected) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create(BASE_URL + path))
                 .header("Content-Type", "application/json")
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .POST(HttpRequest.BodyPublishers.ofString(json)).build();
         HttpResponse<String> response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+        for (int attempt = 1; response.statusCode() == 503 && attempt < 20; attempt++) {
+            Thread.sleep(50L * attempt);
+            response = CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+        }
         if (response.statusCode() != expected) {
             throw new IllegalStateException(path + " -> " + response.statusCode() + " " + response.body());
         }

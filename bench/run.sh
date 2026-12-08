@@ -149,6 +149,7 @@ group_crash() {
   done
 }
 
+trap stack_down EXIT # leave nothing running, also when a run fails
 groups=("$@")
 [ ${#groups[@]} -eq 0 ] && groups=(all)
 [ "${groups[0]}" = all ] && groups=(throughput locking asof crash)
