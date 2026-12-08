@@ -1,5 +1,6 @@
 package io.github.zurabvanishvili.ledger.common;
 
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -12,6 +13,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.jdbc.CannotGetJdbcConnectionException;
+import org.springframework.transaction.TransactionSystemException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -57,6 +59,32 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(ProblemType.STORAGE_UNAVAILABLE.status())
                 .header(HttpHeaders.RETRY_AFTER, "5")
                 .body(problem(ProblemType.STORAGE_UNAVAILABLE, "The request was not applied; retry later"));
+    }
+
+    /**
+     * Rolling back on a connection the database already closed fails too, and Spring then throws
+     * TransactionSystemException carrying the original failure. Unwrap it so a lost connection stays a 503.
+     */
+    @ExceptionHandler(TransactionSystemException.class)
+    ResponseEntity<ProblemDetail> handleTransactionSystem(TransactionSystemException ex) {
+        if (isConnectionLoss(ex) || isConnectionLoss(ex.getOriginalException())) {
+            return handleStorage(ex);
+        }
+        return handleUnexpected(ex);
+    }
+
+    /** SQLSTATE class 08 (connection exception) or 57P (operator intervention, e.g. a terminated backend). */
+    static boolean isConnectionLoss(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof DataAccessResourceFailureException || t instanceof CannotGetJdbcConnectionException) {
+                return true;
+            }
+            if (t instanceof SQLException sql && sql.getSQLState() != null
+                    && (sql.getSQLState().startsWith("08") || sql.getSQLState().startsWith("57P"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Anything unexpected: the transaction (if any) has rolled back; nothing internal leaks to the client. */
