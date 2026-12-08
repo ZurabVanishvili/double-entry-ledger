@@ -22,6 +22,7 @@ SEED_CUSTOMERS="${SEED_CUSTOMERS:-10000}"
 SEED_SYSTEMS="${SEED_SYSTEMS:-100}"
 export POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-bench-only}"
 RAW=bench/out/raw
+ROOT_NATIVE="$(pwd -W 2>/dev/null || pwd)" # absolute path the Gatling JVM understands (Windows or Linux)
 mkdir -p "$RAW" bench/tmp
 
 log() { printf '[bench %s] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
@@ -66,7 +67,7 @@ gatling() { # gatling <label> <run> <extra -D args...>
   shift 2
   ./mvnw -B -q -f bench/gatling/pom.xml gatling:test -Dgatling.simulationClass=ledger.bench.TransferSimulation \
     -DbaseUrl=http://localhost:8084 -Dusers="$USERS" -DwarmupSeconds="$WARMUP" -DdurationSeconds="$DURATION" \
-    -DresultFile="../out/raw/$label.run$run.json" "$@" 2>&1 | grep -E '^\[bench\] \{' || {
+    -DresultFile="$ROOT_NATIVE/$RAW/$label.run$run.json" "$@" 2>&1 | grep -E '^\[bench\] \{' || {
       echo "gatling run $label/$run failed" >&2
       return 1
     }

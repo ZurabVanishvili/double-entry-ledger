@@ -89,23 +89,24 @@ if (strategies.length) {
   const first = runsOf(`locking-${strategies[0]}`)[0];
   out('## 3. Locking strategy under contention', '');
   out(`${fmt(first.users)} concurrent users, random transfers in both directions among only ${first.accounts} accounts (so most transfers contend). The app is restarted with \`LEDGER_CONCURRENCY_CONTROL\` set to each strategy; retries: whole transaction, up to 5 attempts. PostgreSQL's deadlock_timeout is the default 1 s. ${runsOf(`locking-${strategies[0]}`).length} runs per strategy.`, '');
-  out('| Strategy | Transfers/s | p50 | p99 | Deadlocks (40P01) | Retries | Gave up (503) | Other failures |', '|---|---:|---:|---:|---:|---:|---:|---:|');
+  out('| Strategy | Transfers/s | Requests committed | p50 | p99 | Deadlocks (40P01) | Retries | 503: retries exhausted | 503: no DB connection in time | Other failures |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
   headline.locking = {};
   headline.lockingSetup = { users: first.users, accounts: first.accounts };
   const names = { PESSIMISTIC_ORDERED: 'Pessimistic, ordered (default)', PESSIMISTIC_UNORDERED: 'Pessimistic, request order', OPTIMISTIC: 'Optimistic (version + retry)' };
   for (const s of strategies) {
     const runs = runsOf(`locking-${s}`);
     const r = {
-      tps: stat(runs.map((x) => x.tps)), p50: stat(runs.map((x) => x.p50Ms)), p99: stat(runs.map((x) => x.p99Ms)),
+      tps: stat(runs.map((x) => x.tps)), committedPct: stat(runs.map((x) => (100 * x.ok) / x.requests)), p50: stat(runs.map((x) => x.p50Ms)), p99: stat(runs.map((x) => x.p99Ms)),
       deadlocks: stat(runs.map((x) => x.deadlocks)), retries: stat(runs.map((x) => x.retries)),
       exhausted: stat(runs.map((x) => x.retriesExhausted)),
       other: stat(runs.map((x) => x.failed - (x.statusCounts['503'] || 0))),
-      gaveUp503: stat(runs.map((x) => x.statusCounts['503'] || 0)),
+      noConnection503: stat(runs.map((x) => (x.statusCounts['503'] || 0) - x.retriesExhausted)),
     };
     headline.locking[s] = r;
-    out(`| ${names[s]} | ${range(r.tps, 1)} | ${range(r.p50, 0, ' ms')} | ${range(r.p99, 0, ' ms')} | ${range(r.deadlocks)} | ${range(r.retries)} | ${range(r.gaveUp503)} | ${range(r.other)} |`);
+    out(`| ${names[s]} | ${range(r.tps, 1)} | ${range(r.committedPct, 0, '%')} | ${range(r.p50, 0, ' ms')} | ${range(r.p99, 0, ' ms')} | ${range(r.deadlocks)} | ${range(r.retries)} | ${range(r.exhausted)} | ${range(r.noConnection503)} | ${range(r.other)} |`);
   }
   out('');
+  out('503 responses are split with the `ledger.tx.retry.exhausted` counter: each exhausted retry loop is one `503 concurrency-conflict`; the remaining 503s are `503 storage-unavailable`, returned when a request waited longer than the 5 s Hikari connection timeout because the pool (20 connections) was held by transactions stuck in lock waits. Throughput counts only committed transfers, and p50/p99 are of committed transfers only: the optimistic row looks fast because the requests that lost every retry are not in its latency.', '');
 }
 
 // ---------------------------------------------------------------- asof
@@ -187,9 +188,9 @@ if (existsSync(readmePath) && headline.uniform && headline.hot && headline.locki
     row(`Uniform transfers, ${h.uniform.users} concurrent users`, `${fmt(h.uniform.tps.median, 1)} transfers/s, p99 ${fmt(h.uniform.p99.median)} ms`, `Gatling, ${h.uniform.tps.n} runs`),
     row('Hot account, 1 balance row', `${fmt(h.hot[1].tps.median, 1)} transfers/s, p99 ${fmt(h.hot[1].p99.median)} ms`, `Gatling, ${h.uniform.tps.n} runs`),
     ...[8, 16, 32].filter((s) => h.hot[s]).map((s) => row(`Hot account, ${s} shards`, `${fmt(h.hot[s].tps.median, 1)} transfers/s (${fmt(h.hot[s].speedup, 1)}x), p99 ${fmt(h.hot[s].p99.median)} ms`, `Gatling, ${h.uniform.tps.n} runs`)),
-    row('Contention, ordered row locks', `${fmt(lo.PESSIMISTIC_ORDERED.tps.median, 1)} transfers/s, ${fmt(lo.PESSIMISTIC_ORDERED.deadlocks.median)} deadlocks, p99 ${fmt(lo.PESSIMISTIC_ORDERED.p99.median)} ms`, `Gatling, ${h.uniform.tps.n} runs`),
-    row('Contention, request-order row locks', `${fmt(lo.PESSIMISTIC_UNORDERED.tps.median, 1)} transfers/s, ${fmt(lo.PESSIMISTIC_UNORDERED.deadlocks.median)} deadlocks, p99 ${fmt(lo.PESSIMISTIC_UNORDERED.p99.median)} ms`, `Gatling, ${h.uniform.tps.n} runs`),
-    row('Contention, optimistic + retry', `${fmt(lo.OPTIMISTIC.tps.median, 1)} transfers/s, ${fmt(lo.OPTIMISTIC.retries.median)} retries, ${fmt(lo.OPTIMISTIC.gaveUp503.median)} gave up, p99 ${fmt(lo.OPTIMISTIC.p99.median)} ms`, `Gatling, ${h.uniform.tps.n} runs`),
+    row(`Contention (${h.lockingSetup.users} users, ${h.lockingSetup.accounts} accounts), ordered row locks`, `${fmt(lo.PESSIMISTIC_ORDERED.tps.median, 1)} transfers/s, ${fmt(lo.PESSIMISTIC_ORDERED.committedPct.median)}% of requests committed, ${fmt(lo.PESSIMISTIC_ORDERED.deadlocks.median)} deadlocks, p99 ${fmt(lo.PESSIMISTIC_ORDERED.p99.median)} ms`, `Gatling, ${h.uniform.tps.n} runs`),
+    row('Contention, request-order row locks', `${fmt(lo.PESSIMISTIC_UNORDERED.tps.median, 1)} transfers/s, ${fmt(lo.PESSIMISTIC_UNORDERED.committedPct.median)}% committed, ${fmt(lo.PESSIMISTIC_UNORDERED.deadlocks.median)} deadlocks, p99 ${fmt(lo.PESSIMISTIC_UNORDERED.p99.median)} ms`, `Gatling, ${h.uniform.tps.n} runs`),
+    row('Contention, optimistic + retry', `${fmt(lo.OPTIMISTIC.tps.median, 1)} transfers/s, ${fmt(lo.OPTIMISTIC.committedPct.median)}% committed (${fmt(lo.OPTIMISTIC.exhausted.median)} requests gave up after 5 attempts), p99 ${fmt(lo.OPTIMISTIC.p99.median)} ms`, `Gatling, ${h.uniform.tps.n} runs`),
     row(`Balance as-of, heavy account (${fmt(h.asof.dataset.heavyAccountPostings)} postings)`, `p50 ${fmt(h.asof['heavy-without'].p50.median, 2)} ms without snapshots, ${fmt(h.asof['heavy-with'].p50.median, 2)} ms with`, `${fmt(h.asof.dataset.postings)}-posting journal, ${h.asof['heavy-with'].p50.n} runs`),
     row('Reconciliation of the whole seeded journal', `${h.asof.dataset.reconciliationStatus}, ${fmt(h.asof.dataset.reconciliationAccountsChecked)} accounts in ${fmt(h.asof.dataset.reconciliationSeconds)} s`, '1 run'),
     ...Object.values(h.crash).map((c) => row(`SIGKILL ${c.target} mid-load`, `${fmt(c.resolve.acknowledgedButMissing)} acknowledged transfers lost, ${fmt(c.transfersCommittedDuringTest)} committed = ${fmt(c.resolve.keysEndingInATransfer)} keys, reconciliation ${c.checks.reconciliationStatus}`, 'bench/crash-test.sh, 1 run')),
