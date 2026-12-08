@@ -1,0 +1,5 @@
+{"date":"2026-12-08","cpu":"12th Gen Intel(R) Core(TM) i7-12700H","logicalCpus":20,"ramGb":"31.7","os":"Microsoft Windows 11 Pro",
+ "docker":"29.9.3",
+ "dockerVmCpus":20,"dockerVmMemoryGb":7.8,
+ "limits":{"postgres":"6 CPUs, 2 GB, shared_buffers=512MB, synchronous_commit=on","app":"4 CPUs, 1 GB, -Xmx768m, Hikari pool 20"},
+ "java":"openjdk version 21.0.13 2026-10-20 LTS","gatlingClient":"host JVM, -Xmx1g"}

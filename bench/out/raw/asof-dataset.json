@@ -1,0 +1,5 @@
+{"journalTransactions":5000000,"postings":10000000,"days":730,"customers":10000,"systems":100,
+ "heavyAccountPostings":499938,"typicalAccountPostingsAvg":500,"snapshotRows":3330607,"postingsSize":"2304MB",
+ "seedSeconds":474,"reconciliationSeconds":2,
+ "reconciliationStatus":"CLEAN",
+ "reconciliationAccountsChecked":10101}

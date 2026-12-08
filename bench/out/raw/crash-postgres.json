@@ -1,0 +1,7 @@
+{"target":"postgres","killSignal":"SIGKILL","loadSeconds":20,"threads":32,"killAfterSeconds":8,
+ "load":{"attempts":6352,"outcomes":{"201":6300,"503":52}},
+ "resolve":{"attempts":6352,"acknowledgedBeforeCrash":6300,"acknowledgedButMissing":0,"resolvedByRetry":{"created":52},"keysEndingInATransfer":6352},
+ "transfersCommittedDuringTest":6352,
+ "checks":{"currenciesNotNettingToZero":0,"negativeCustomerRows":0,
+           "unbalancedTransactions":0,"duplicateIdempotencyKeys":0,
+           "reconciliationStatus":"CLEAN","reconciliationDiscrepancies":0}}

@@ -1,0 +1,7 @@
+{"target":"app","killSignal":"SIGKILL","loadSeconds":20,"threads":32,"killAfterSeconds":8,
+ "load":{"attempts":9170,"outcomes":{"201":4737,"no-response":3508,"refused":925}},
+ "resolve":{"attempts":9170,"acknowledgedBeforeCrash":4737,"acknowledgedButMissing":0,"resolvedByRetry":{"created":4427,"replayed":6},"keysEndingInATransfer":9170},
+ "transfersCommittedDuringTest":9170,
+ "checks":{"currenciesNotNettingToZero":0,"negativeCustomerRows":0,
+           "unbalancedTransactions":0,"duplicateIdempotencyKeys":0,
+           "reconciliationStatus":"CLEAN","reconciliationDiscrepancies":0}}

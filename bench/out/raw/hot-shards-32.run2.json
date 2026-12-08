@@ -1,0 +1,1 @@
+{"workload":"hot","accounts":1000,"shards":32,"users":64,"warmupSeconds":10,"durationSeconds":30, "measuredSeconds":30.044,"requests":41284,"ok":41284,"failed":0,"statusCounts":{"201":41284}, "tps":1374.1,"p50Ms":43,"p95Ms":69,"p99Ms":89,"maxMs":205,"meanMs":45.33, "deadlocks":0,"retries":0,"retriesExhausted":0}

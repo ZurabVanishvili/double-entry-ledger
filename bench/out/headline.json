@@ -1,0 +1,477 @@
+{
+  "machine": {
+    "date": "2026-12-08",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+    "logicalCpus": 20,
+    "ramGb": "31.7",
+    "os": "Microsoft Windows 11 Pro",
+    "docker": "29.9.3",
+    "dockerVmCpus": 20,
+    "dockerVmMemoryGb": 7.8,
+    "limits": {
+      "postgres": "6 CPUs, 2 GB, shared_buffers=512MB, synchronous_commit=on",
+      "app": "4 CPUs, 1 GB, -Xmx768m, Hikari pool 20"
+    },
+    "java": "openjdk version 21.0.13 2026-10-20 LTS",
+    "gatlingClient": "host JVM, -Xmx1g"
+  },
+  "uniform": {
+    "tps": {
+      "median": 1313.2,
+      "min": 1094.9,
+      "max": 1456.4,
+      "n": 3
+    },
+    "p50": {
+      "median": 46,
+      "min": 39,
+      "max": 54,
+      "n": 3
+    },
+    "p95": {
+      "median": 77,
+      "min": 64,
+      "max": 102,
+      "n": 3
+    },
+    "p99": {
+      "median": 101,
+      "min": 82,
+      "max": 135,
+      "n": 3
+    },
+    "users": 64,
+    "accounts": 1000
+  },
+  "hot": {
+    "1": {
+      "tps": {
+        "median": 157.2,
+        "min": 151,
+        "max": 160.5,
+        "n": 3
+      },
+      "p50": {
+        "median": 363,
+        "min": 351,
+        "max": 379,
+        "n": 3
+      },
+      "p99": {
+        "median": 900,
+        "min": 890,
+        "max": 944,
+        "n": 3
+      },
+      "speedup": 1
+    },
+    "8": {
+      "tps": {
+        "median": 812.9,
+        "min": 786.1,
+        "max": 814.2,
+        "n": 3
+      },
+      "p50": {
+        "median": 72,
+        "min": 71,
+        "max": 73,
+        "n": 3
+      },
+      "p99": {
+        "median": 189,
+        "min": 178,
+        "max": 196,
+        "n": 3
+      },
+      "speedup": 5.171119592875319
+    },
+    "16": {
+      "tps": {
+        "median": 1177,
+        "min": 961.5,
+        "max": 1204.7,
+        "n": 3
+      },
+      "p50": {
+        "median": 51,
+        "min": 50,
+        "max": 55,
+        "n": 3
+      },
+      "p99": {
+        "median": 97,
+        "min": 95,
+        "max": 190,
+        "n": 3
+      },
+      "speedup": 7.487277353689568
+    },
+    "32": {
+      "tps": {
+        "median": 1417.9,
+        "min": 1374.1,
+        "max": 1444.3,
+        "n": 3
+      },
+      "p50": {
+        "median": 42,
+        "min": 41,
+        "max": 43,
+        "n": 3
+      },
+      "p99": {
+        "median": 78,
+        "min": 78,
+        "max": 89,
+        "n": 3
+      },
+      "speedup": 9.019720101781171
+    }
+  },
+  "hotSetup": {
+    "users": 64,
+    "accounts": 1000
+  },
+  "locking": {
+    "PESSIMISTIC_ORDERED": {
+      "tps": {
+        "median": 361.3,
+        "min": 360.6,
+        "max": 365.3,
+        "n": 3
+      },
+      "committedPct": {
+        "median": 100,
+        "min": 100,
+        "max": 100,
+        "n": 3
+      },
+      "p50": {
+        "median": 143,
+        "min": 140,
+        "max": 144,
+        "n": 3
+      },
+      "p99": {
+        "median": 725,
+        "min": 722,
+        "max": 750,
+        "n": 3
+      },
+      "deadlocks": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "retries": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "exhausted": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "other": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "noConnection503": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      }
+    },
+    "PESSIMISTIC_UNORDERED": {
+      "tps": {
+        "median": 3.2,
+        "min": 2.9,
+        "max": 5.8,
+        "n": 3
+      },
+      "committedPct": {
+        "median": 42.98780487804878,
+        "min": 39.603960396039604,
+        "max": 70.52341597796143,
+        "n": 3
+      },
+      "p50": {
+        "median": 4182,
+        "min": 4105,
+        "max": 6581,
+        "n": 3
+      },
+      "p99": {
+        "median": 30273,
+        "min": 23381,
+        "max": 37822,
+        "n": 3
+      },
+      "deadlocks": {
+        "median": 68,
+        "min": 68,
+        "max": 110,
+        "n": 3
+      },
+      "retries": {
+        "median": 68,
+        "min": 67,
+        "max": 109,
+        "n": 3
+      },
+      "exhausted": {
+        "median": 1,
+        "min": 0,
+        "max": 1,
+        "n": 3
+      },
+      "other": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "noConnection503": {
+        "median": 183,
+        "min": 106,
+        "max": 186,
+        "n": 3
+      }
+    },
+    "OPTIMISTIC": {
+      "tps": {
+        "median": 297.6,
+        "min": 296,
+        "max": 299.7,
+        "n": 3
+      },
+      "committedPct": {
+        "median": 57.0618950585838,
+        "min": 56.84647302904564,
+        "max": 57.16457620676549,
+        "n": 3
+      },
+      "p50": {
+        "median": 71,
+        "min": 71,
+        "max": 71,
+        "n": 3
+      },
+      "p99": {
+        "median": 209,
+        "min": 209,
+        "max": 217,
+        "n": 3
+      },
+      "deadlocks": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "retries": {
+        "median": 41292,
+        "min": 41241,
+        "max": 41544,
+        "n": 3
+      },
+      "exhausted": {
+        "median": 6760,
+        "min": 6743,
+        "max": 6762,
+        "n": 3
+      },
+      "other": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      },
+      "noConnection503": {
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "n": 3
+      }
+    }
+  },
+  "lockingSetup": {
+    "users": 64,
+    "accounts": 10
+  },
+  "asof": {
+    "dataset": {
+      "journalTransactions": 5000000,
+      "postings": 10000000,
+      "days": 730,
+      "customers": 10000,
+      "systems": 100,
+      "heavyAccountPostings": 499938,
+      "typicalAccountPostingsAvg": 500,
+      "snapshotRows": 3330607,
+      "postingsSize": "2304MB",
+      "seedSeconds": 474,
+      "reconciliationSeconds": 2,
+      "reconciliationStatus": "CLEAN",
+      "reconciliationAccountsChecked": 10101
+    },
+    "heavy-with": {
+      "p50": {
+        "median": 4.05,
+        "min": 4.01,
+        "max": 5.85,
+        "n": 3
+      },
+      "p95": {
+        "median": 7.31,
+        "min": 7.14,
+        "max": 10.11,
+        "n": 3
+      },
+      "p99": {
+        "median": 9.61,
+        "min": 9.21,
+        "max": 12.78,
+        "n": 3
+      }
+    },
+    "heavy-without": {
+      "p50": {
+        "median": 28.41,
+        "min": 27.66,
+        "max": 32.59,
+        "n": 3
+      },
+      "p95": {
+        "median": 52.32,
+        "min": 51.6,
+        "max": 53.19,
+        "n": 3
+      },
+      "p99": {
+        "median": 63.32,
+        "min": 58.57,
+        "max": 64.53,
+        "n": 3
+      }
+    },
+    "typical-with": {
+      "p50": {
+        "median": 4.41,
+        "min": 4.16,
+        "max": 4.56,
+        "n": 3
+      },
+      "p95": {
+        "median": 7.66,
+        "min": 6.27,
+        "max": 7.67,
+        "n": 3
+      },
+      "p99": {
+        "median": 10.49,
+        "min": 8.94,
+        "max": 11.61,
+        "n": 3
+      }
+    },
+    "typical-without": {
+      "p50": {
+        "median": 4.07,
+        "min": 3.67,
+        "max": 5.16,
+        "n": 3
+      },
+      "p95": {
+        "median": 8.85,
+        "min": 8.33,
+        "max": 11.4,
+        "n": 3
+      },
+      "p99": {
+        "median": 10.51,
+        "min": 10.51,
+        "max": 16.15,
+        "n": 3
+      }
+    }
+  },
+  "crash": {
+    "app": {
+      "target": "app",
+      "killSignal": "SIGKILL",
+      "loadSeconds": 20,
+      "threads": 32,
+      "killAfterSeconds": 8,
+      "load": {
+        "attempts": 9170,
+        "outcomes": {
+          "201": 4737,
+          "no-response": 3508,
+          "refused": 925
+        }
+      },
+      "resolve": {
+        "attempts": 9170,
+        "acknowledgedBeforeCrash": 4737,
+        "acknowledgedButMissing": 0,
+        "resolvedByRetry": {
+          "created": 4427,
+          "replayed": 6
+        },
+        "keysEndingInATransfer": 9170
+      },
+      "transfersCommittedDuringTest": 9170,
+      "checks": {
+        "currenciesNotNettingToZero": 0,
+        "negativeCustomerRows": 0,
+        "unbalancedTransactions": 0,
+        "duplicateIdempotencyKeys": 0,
+        "reconciliationStatus": "CLEAN",
+        "reconciliationDiscrepancies": 0
+      },
+      "unknown": 4433
+    },
+    "postgres": {
+      "target": "postgres",
+      "killSignal": "SIGKILL",
+      "loadSeconds": 20,
+      "threads": 32,
+      "killAfterSeconds": 8,
+      "load": {
+        "attempts": 6352,
+        "outcomes": {
+          "201": 6300,
+          "503": 52
+        }
+      },
+      "resolve": {
+        "attempts": 6352,
+        "acknowledgedBeforeCrash": 6300,
+        "acknowledgedButMissing": 0,
+        "resolvedByRetry": {
+          "created": 52
+        },
+        "keysEndingInATransfer": 6352
+      },
+      "transfersCommittedDuringTest": 6352,
+      "checks": {
+        "currenciesNotNettingToZero": 0,
+        "negativeCustomerRows": 0,
+        "unbalancedTransactions": 0,
+        "duplicateIdempotencyKeys": 0,
+        "reconciliationStatus": "CLEAN",
+        "reconciliationDiscrepancies": 0
+      },
+      "unknown": 52
+    }
+  }
+}

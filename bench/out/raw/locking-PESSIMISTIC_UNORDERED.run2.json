@@ -1,0 +1,1 @@
+{"workload":"contention","accounts":10,"shards":1,"users":64,"warmupSeconds":10,"durationSeconds":30, "measuredSeconds":43.907,"requests":363,"ok":256,"failed":107,"statusCounts":{"201":256,"503":107}, "tps":5.8,"p50Ms":4105,"p95Ms":18130,"p99Ms":23381,"maxMs":25282,"meanMs":5849.08, "deadlocks":110,"retries":109,"retriesExhausted":1}

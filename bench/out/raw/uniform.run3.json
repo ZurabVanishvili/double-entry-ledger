@@ -1,0 +1,1 @@
+{"workload":"uniform","accounts":1000,"shards":1,"users":64,"warmupSeconds":10,"durationSeconds":30, "measuredSeconds":30.043,"requests":32894,"ok":32894,"failed":0,"statusCounts":{"201":32894}, "tps":1094.9,"p50Ms":54,"p95Ms":102,"p99Ms":135,"maxMs":358,"meanMs":56.33, "deadlocks":0,"retries":0,"retriesExhausted":0}
