@@ -26,6 +26,7 @@ public enum ProblemType {
             "Capture amount exceeds the held amount"),
     HOLD_NOT_ACTIVE("hold-not-active", HttpStatus.CONFLICT, "Hold is no longer active"),
     HOLD_EXPIRED("hold-expired", HttpStatus.CONFLICT, "Hold has expired"),
+    RECONCILIATION_NOT_RUN("reconciliation-not-run", HttpStatus.NOT_FOUND, "No reconciliation run exists yet"),
     ALREADY_REVERSED("already-reversed", HttpStatus.CONFLICT, "Transfer was already reversed"),
     CONCURRENCY_CONFLICT("concurrency-conflict", HttpStatus.SERVICE_UNAVAILABLE,
             "Transaction aborted by concurrent updates; retry later"),
