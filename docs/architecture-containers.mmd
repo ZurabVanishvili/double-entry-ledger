@@ -1,0 +1,37 @@
+%% C4 level 2/3: containers and the Spring Modulith modules inside the app
+flowchart LR
+    client["API client"]
+    subgraph app["Ledger app container: Spring Boot, stateless, N instances"]
+        direction LR
+        web["REST controllers<br/>RFC 7807 errors,<br/>correlation id"]
+        subgraph modules["Spring Modulith modules, boundaries verified in the build"]
+            direction TB
+            transfers["transfers<br/>transfers, reversals,<br/>holds + expiry sweeper"]
+            idem["idempotency<br/>key claim +<br/>stored response"]
+            recon["reconciliation<br/>REPEATABLE READ checks,<br/>discrepancy metric"]
+            ledgerm["ledger<br/>PostingEngine: ordered locks,<br/>balance shards, snapshots,<br/>statements, partitions"]
+            accounts["accounts<br/>immutable metadata,<br/>AccountOpened event"]
+            transfers --> idem
+            transfers --> ledgerm
+            recon --> ledgerm
+            recon -. "HoldAudit" .-> transfers
+            ledgerm --> accounts
+        end
+        web --> modules
+    end
+    subgraph db["PostgreSQL 16, single primary"]
+        direction TB
+        journal[("journal_transactions, postings<br/>monthly partitions, append-only,<br/>deferred balanced-transaction trigger")]
+        balances[("account_balances<br/>N shard rows for hot accounts,<br/>CHECK balance - reserved >= 0")]
+        other[("idempotency_keys, transfers, holds,<br/>balance_snapshots, reconciliation_runs")]
+    end
+    obs["Prometheus + Grafana<br/>provisioned dashboard"]
+
+    client -- "JSON over HTTP,<br/>Idempotency-Key" --> web
+    modules -- "one local ACID<br/>transaction per request" --> db
+    obs -- "scrape<br/>/actuator/prometheus" --> web
+
+    classDef mod fill:#ddf4ff,stroke:#0969da,color:#0b1f33
+    classDef store fill:#fff8c5,stroke:#9a6700,color:#3d2c00
+    class transfers,idem,ledgerm,accounts,recon mod
+    class journal,balances,other store

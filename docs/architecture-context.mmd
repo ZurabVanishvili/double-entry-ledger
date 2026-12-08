@@ -1,0 +1,20 @@
+%% C4 level 1: system context
+flowchart LR
+    client["API client<br/>(payment front end, back office,<br/>batch job)<br/><i>person / system</i>"]
+    ops["Operator / SRE<br/><i>person</i>"]
+    subgraph boundary["Double-entry ledger (this system)"]
+        ledger["Ledger service<br/><i>Spring Boot 3.5, Java 21</i><br/>accounts, transfers, holds,<br/>balances, statements, reconciliation"]
+    end
+    monitoring["Prometheus + Grafana<br/><i>metrics, dashboard</i>"]
+
+    client -- "REST/JSON, Idempotency-Key<br/>RFC 7807 errors" --> ledger
+    ops -- "POST /reconciliation/run<br/>GET /reconciliation/latest" --> ledger
+    monitoring -- "scrapes /actuator/prometheus" --> ledger
+    ops -- "dashboards, alerts" --> monitoring
+
+    classDef system fill:#1f6feb,stroke:#0b3d91,color:#ffffff
+    classDef external fill:#8b949e,stroke:#57606a,color:#ffffff
+    classDef person fill:#0e4429,stroke:#033a16,color:#ffffff
+    class ledger system
+    class monitoring external
+    class client,ops person

@@ -1,0 +1,34 @@
+@startuml
+set separator none
+title LedgerApplication
+
+top to bottom direction
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+
+Container_Boundary("LedgerApplication.LedgerApplication_boundary", "LedgerApplication", $tags="") {
+  Component(LedgerApplication.LedgerApplication.Common, "Common", $techn="Module", $descr="", $tags="", $link="")
+  Component(LedgerApplication.LedgerApplication.Accounts, "Accounts", $techn="Module", $descr="", $tags="", $link="")
+  Component(LedgerApplication.LedgerApplication.Idempotency, "Idempotency", $techn="Module", $descr="", $tags="", $link="")
+  Component(LedgerApplication.LedgerApplication.Ledger, "Ledger", $techn="Module", $descr="", $tags="", $link="")
+  Component(LedgerApplication.LedgerApplication.Transfers, "Transfers", $techn="Module", $descr="", $tags="", $link="")
+  Component(LedgerApplication.LedgerApplication.Reconciliation, "Reconciliation", $techn="Module", $descr="", $tags="", $link="")
+}
+
+Rel(LedgerApplication.LedgerApplication.Ledger, LedgerApplication.LedgerApplication.Common, "depends on", $techn="", $tags="", $link="")
+Rel(LedgerApplication.LedgerApplication.Ledger, LedgerApplication.LedgerApplication.Accounts, "uses", $techn="", $tags="", $link="")
+Rel(LedgerApplication.LedgerApplication.Reconciliation, LedgerApplication.LedgerApplication.Common, "depends on", $techn="", $tags="", $link="")
+Rel(LedgerApplication.LedgerApplication.Reconciliation, LedgerApplication.LedgerApplication.Ledger, "uses", $techn="", $tags="", $link="")
+Rel(LedgerApplication.LedgerApplication.Reconciliation, LedgerApplication.LedgerApplication.Transfers, "uses", $techn="", $tags="", $link="")
+Rel(LedgerApplication.LedgerApplication.Accounts, LedgerApplication.LedgerApplication.Common, "depends on", $techn="", $tags="", $link="")
+Rel(LedgerApplication.LedgerApplication.Idempotency, LedgerApplication.LedgerApplication.Common, "depends on", $techn="", $tags="", $link="")
+Rel(LedgerApplication.LedgerApplication.Transfers, LedgerApplication.LedgerApplication.Ledger, "uses", $techn="", $tags="", $link="")
+Rel(LedgerApplication.LedgerApplication.Transfers, LedgerApplication.LedgerApplication.Common, "uses", $techn="", $tags="", $link="")
+Rel(LedgerApplication.LedgerApplication.Transfers, LedgerApplication.LedgerApplication.Accounts, "uses", $techn="", $tags="", $link="")
+Rel(LedgerApplication.LedgerApplication.Transfers, LedgerApplication.LedgerApplication.Idempotency, "uses", $techn="", $tags="", $link="")
+Rel(LedgerApplication.LedgerApplication.Ledger, LedgerApplication.LedgerApplication.Accounts, "listens to", $techn="", $tags="", $link="")
+
+SHOW_LEGEND(true)
+@enduml
